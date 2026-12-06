@@ -68,6 +68,10 @@ when it has a section for the version being released, and from the commits
 between the previous tag and this one (grouped by Conventional Commit type)
 when it does not.
 
+The Android APK is signed with a debug key. It installs over an earlier
+build that was signed with the same key; when the key changes, the system
+refuses the update and the old version has to be uninstalled first.
+
 ## Deploying the relay server
 
 The relay server is what the clients connect to: it pairs them, forwards the
