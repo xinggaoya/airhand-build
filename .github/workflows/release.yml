@@ -53,8 +53,8 @@
 # 标签：每个版本都打 V（如 0.4.3）；正式版另外更新 X.Y（如 0.4）和 latest。
 # 每个平台在原生机器上编译（不用 QEMU 模拟），先只按摘要推送、不打标签；所有平台都编译成功后，在 Publish 里公开 Release 之前
 # 合成多平台镜像、打上标签。用的是 GITHUB_TOKEN，不用另外配置 Secret。
-# 包第一次推送后默认是私有的：在仓库首页 Packages → 包 → Package settings → Change visibility 改成 Public（两个包各改一次），
-# 别人才能不登录直接 docker pull。
+# 包第一次推送后是公开的（公开仓库的 workflow 推的包跟随仓库的可见性）；要是变成私有的，在仓库首页
+# Packages → 包 → Package settings → Change visibility 改成 Public（两个包各改一次），别人才能不登录直接 docker pull。
 name: Release
 
 on:
