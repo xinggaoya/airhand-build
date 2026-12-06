@@ -115,6 +115,7 @@ function changesFromGitLog() {
 
 // CHANGELOG.md 里这一版的小节。标题认 “## 0.4.3”、“## [0.4.3] - 2026-12-06”、
 // “## v0.4.3” 这几种写法；正文是标题到下一个同级（或更高级）标题之间的内容。
+// 代码块里的内容不算：CHANGELOG.md 里常有示例，示例里的标题不是一节。
 function changesFromChangelog() {
   let text;
   try {
@@ -124,9 +125,16 @@ function changesFromChangelog() {
   }
   const lines = text.split("\n");
   const heading = /^(\#{1,3})\s*\[?v?(\d+\.\d+\.\d+(?:-rc\.\d+)?)\]?/;
+  const isFence = (line) => /^\s*(```|~~~)/.test(line);
   let start = -1;
   let level = 0;
+  let fenced = false;
   for (let i = 0; i < lines.length; i += 1) {
+    if (isFence(lines[i])) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
     const m = heading.exec(lines[i]);
     if (m && m[2] === version) {
       start = i;
@@ -136,9 +144,17 @@ function changesFromChangelog() {
   }
   if (start < 0) return null;
   const body = [];
+  fenced = false;
   for (let i = start + 1; i < lines.length; i += 1) {
-    const h = /^(#{1,6})\s/.exec(lines[i]);
-    if (h && h[1].length <= level) break;
+    if (isFence(lines[i])) {
+      fenced = !fenced;
+      body.push(lines[i]);
+      continue;
+    }
+    if (!fenced) {
+      const h = /^(#{1,6})\s/.exec(lines[i]);
+      if (h && h[1].length <= level) break;
+    }
     body.push(lines[i]);
   }
   const text2 = body.join("\n").trim();
