@@ -744,8 +744,6 @@ jobs:
       - name: Build and push
         id: build
         shell: bash
-        env:
-          SOURCE_REPO: ${{ vars.AIRHAND_SOURCE_REPO }}
         run: |
           set -o pipefail
           metadata="$RUNNER_TEMP/metadata.json"
@@ -755,7 +753,7 @@ jobs:
               --platform "linux/${{ matrix.arch }}" \
               --file "source/${{ matrix.image }}/Dockerfile" \
               --label "org.opencontainers.image.title=airhand-${{ matrix.image }}" \
-              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$SOURCE_REPO" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.version=$VERSION" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               --label "org.opencontainers.image.licenses=MIT" \
