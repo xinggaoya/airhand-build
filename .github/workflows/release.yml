@@ -814,11 +814,12 @@ jobs:
       - uses: actions/checkout@v6
 
       # 要发布的文件。不放进 Release 的：Docker 镜像的摘要（docker-digest-*）和 Docker 的构建记录（*.dockerbuild，
-      # 上面已经关掉了上传，这里再兜一层）。开头的 ! 是取反：不匹配花括号里任何一个的才下载
+      # 上面已经关掉了上传，这里再兜一层），还有更新说明本身（它是 Release 的正文，不是附件）。
+      # 开头的 ! 是取反：不匹配花括号里任何一个的才下载
       - uses: actions/download-artifact@v8
         with:
           path: dist
-          pattern: "!{docker-digest-*,*.dockerbuild}"
+          pattern: "!{docker-digest-*,*.dockerbuild,release-notes}"
           merge-multiple: true
 
       - uses: actions/download-artifact@v8
