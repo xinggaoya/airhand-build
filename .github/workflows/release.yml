@@ -549,7 +549,8 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios
+          # 模拟器上的单元测试也要编 Rust 核心（aarch64-apple-ios-sim）
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -567,6 +568,21 @@ jobs:
       - name: xterm.js
         working-directory: source/client
         run: npm ci --no-audit --no-fund --omit=dev --ignore-scripts
+
+      # 单元测试（模拟器）：发布前先过一遍
+      - name: Test
+        run: |
+          set -euo pipefail
+          cd source/ios
+          export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+          xcodegen generate >/dev/null
+          SIM=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone[^ (]*\).*/\1/p' | head -1)
+          echo "simulator: $SIM"
+          LOG=$(mktemp)
+          xcodebuild test -project Airhand.xcodeproj -scheme Airhand -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build/dd-test \
+            2>&1 | tee "$LOG" | grep -E "error:|TEST (SUCCEEDED|FAILED)" || true
+          grep -q "TEST SUCCEEDED" "$LOG"
 
       # 不设 TEAM_ID：ad-hoc 签名、带 App Group 权限的 IPA，安装前要重新签名（见 docs/ios.md）
       - name: Build
