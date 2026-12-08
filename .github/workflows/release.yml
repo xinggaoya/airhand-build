@@ -257,16 +257,17 @@ jobs:
           persist-credentials: false
           path: source
 
-      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: source/client/package.json
-
+      # 先装 node（Debian 容器里没有 node，也没有 npm），再装 pnpm：
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致；store 由它自己缓存
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: source/client/pnpm-lock.yaml
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+          cache: true
+          cache_dependency_path: source/client/pnpm-lock.yaml
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -343,16 +344,17 @@ jobs:
           persist-credentials: false
           path: source
 
-      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: source/client/package.json
-
+      # 先装 node（Debian 容器里没有 node，也没有 npm），再装 pnpm：
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致；store 由它自己缓存
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: source/client/pnpm-lock.yaml
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+          cache: true
+          cache_dependency_path: source/client/pnpm-lock.yaml
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -411,16 +413,17 @@ jobs:
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
 
-      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: source/client/package.json
-
+      # 先装 node（Debian 容器里没有 node，也没有 npm），再装 pnpm：
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致；store 由它自己缓存
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: source/client/pnpm-lock.yaml
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+          cache: true
+          cache_dependency_path: source/client/pnpm-lock.yaml
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -488,16 +491,17 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: source/client/package.json
-
+      # 先装 node（Debian 容器里没有 node，也没有 npm），再装 pnpm：
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致；store 由它自己缓存
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: source/client/pnpm-lock.yaml
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+          cache: true
+          cache_dependency_path: source/client/pnpm-lock.yaml
 
       - name: Set version
         run: node source/.github/scripts/set-version.mjs "$VERSION"
@@ -575,16 +579,17 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: source/client/package.json
-
+      # 先装 node（Debian 容器里没有 node，也没有 npm），再装 pnpm：
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致；store 由它自己缓存
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: source/client/pnpm-lock.yaml
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+          cache: true
+          cache_dependency_path: source/client/pnpm-lock.yaml
 
       - name: Set version
         run: node source/.github/scripts/set-version.mjs "$VERSION"
