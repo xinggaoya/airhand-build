@@ -257,11 +257,16 @@ jobs:
           persist-credentials: false
           path: source
 
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: source/client/package-lock.json
+          cache: pnpm
+          cache-dependency-path: source/client/pnpm-lock.yaml
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -282,8 +287,8 @@ jobs:
       - name: Build
         working-directory: source/client
         run: |
-          npm ci --no-audit --no-fund
-          npx tauri build
+          pnpm install --frozen-lockfile
+          pnpm run tauri build
 
       - name: Collect
         run: |
@@ -338,11 +343,16 @@ jobs:
           persist-credentials: false
           path: source
 
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: source/client/package-lock.json
+          cache: pnpm
+          cache-dependency-path: source/client/pnpm-lock.yaml
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -352,8 +362,8 @@ jobs:
       - name: Build
         working-directory: source/client
         run: |
-          npm ci --no-audit --no-fund
-          npx tauri build
+          pnpm install --frozen-lockfile
+          pnpm run tauri build
 
       - name: Collect
         run: |
@@ -401,11 +411,16 @@ jobs:
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
 
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: source/client/package-lock.json
+          cache: pnpm
+          cache-dependency-path: source/client/pnpm-lock.yaml
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -418,8 +433,8 @@ jobs:
       - name: Build
         working-directory: source/client
         run: |
-          npm ci --no-audit --no-fund
-          npx tauri build --target ${{ matrix.target }}
+          pnpm install --frozen-lockfile
+          pnpm run tauri build --target ${{ matrix.target }}
 
       - name: Collect
         run: |
@@ -473,11 +488,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: source/client/package-lock.json
+          cache: pnpm
+          cache-dependency-path: source/client/pnpm-lock.yaml
 
       - name: Set version
         run: node source/.github/scripts/set-version.mjs "$VERSION"
@@ -486,7 +506,7 @@ jobs:
       # 只要运行时的依赖
       - name: xterm.js
         working-directory: source/client
-        run: npm ci --no-audit --no-fund --omit=dev --ignore-scripts
+        run: pnpm install --frozen-lockfile --prod --ignore-scripts
 
       - name: Signing key
         env:
@@ -555,11 +575,16 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      # pnpm 的版本从 client/package.json 的 packageManager 字段读，和它保持一致
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: source/client/package-lock.json
+          cache: pnpm
+          cache-dependency-path: source/client/pnpm-lock.yaml
 
       - name: Set version
         run: node source/.github/scripts/set-version.mjs "$VERSION"
@@ -567,7 +592,7 @@ jobs:
       # 远程终端的页面用 client/node_modules 里的 xterm.js（见 ios/scripts/terminal-page.sh）：只要运行时的依赖
       - name: xterm.js
         working-directory: source/client
-        run: npm ci --no-audit --no-fund --omit=dev --ignore-scripts
+        run: pnpm install --frozen-lockfile --prod --ignore-scripts
 
       # 单元测试（模拟器）：发布前先过一遍
       # 镜像里没有 iOS 模拟器运行时时先下一个；还是不行就跳过（不挡发布）：
