@@ -1,0 +1,100 @@
+# 只检查 iOS 能不能编、测试过不过，不编译别的平台、不发布。
+#
+# 为什么单独一个：iOS 的 Swift 代码只有 macOS 上才编得出来，而发布流程要等所有平台
+# （macOS 的 runner 名额又少），一次反馈要 40 分钟。这里只要一个 tag 就能验证 iOS 那一半。
+#
+# 用法：
+#   gh workflow run ios-check.yml --repo xinggaoya/sakerdesk-build -f ref=v0.13.2
+#
+name: iOS check
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "源码仓库里的 tag（如 v0.13.2）"
+        required: true
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-check-${{ inputs.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ios:
+    name: iOS
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout the source
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
+          persist-credentials: false
+          path: source
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # 远程终端的页面用 client/node_modules 里的 xterm.js（见 ios/scripts/terminal-page.sh）
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: source/client/package.json
+          cache: true
+          cache_dependency_path: source/client/pnpm-lock.yaml
+
+      - name: xterm.js
+        working-directory: source/client
+        run: pnpm install --frozen-lockfile --prod --ignore-scripts
+
+      - name: Test
+        run: |
+          set -euo pipefail
+          cd source/ios
+          export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+          xcodegen generate >/dev/null
+          find_sim() {
+            xcrun simctl list devices available --json | python3 -c "import json,sys;d=json.load(sys.stdin).get('devices',{});print(next((x['name'] for k,v in d.items() if 'iOS' in k for x in v if x.get('isAvailable')),''))"
+          }
+          SIM="$(find_sim)"
+          if [ -z "$SIM" ]; then
+            echo "提示：没有 iOS 模拟器，跳过单元测试"
+            exit 0
+          fi
+          echo "simulator: $SIM"
+          LOG=$(mktemp)
+          xcodebuild test -project SakerDesk.xcodeproj -scheme SakerDesk -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build/dd-test \
+            2>&1 | tee "$LOG" | grep -E "error:|TEST (SUCCEEDED|FAILED)" || true
+          # 失败了就把完整日志打出来：上面那行 grep 只留下「TEST FAILED」，看不出是哪个用例
+          if ! grep -q "TEST SUCCEEDED" "$LOG"; then
+            echo "---- xcodebuild 的完整输出 ----"
+            cat "$LOG"
+            exit 1
+          fi
