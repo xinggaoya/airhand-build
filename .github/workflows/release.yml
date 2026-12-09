@@ -1,11 +1,11 @@
 # 发布：把私有源码仓库编译成各平台的安装包，发布到这个公开仓库的 Releases。
 #
-# 这个仓库里没有源码，只有发布流程。源码在 xinggaoya/airhand（私有），用只读的 deploy key 检出。
+# 这个仓库里没有源码，只有发布流程。源码在 xinggaoya/sakerdesk（私有），用只读的 deploy key 检出。
 # 公开仓库的 Actions 分钟是免费的，私有仓库的额度是定额——这是把构建放在这里的原因。
 #
 # 触发方式有三种，日常用第一种：
 #   1. repository_dispatch（event_type=release）：私有仓库里打好 tag 推上去之后，本地跑
-#      `gh api --method POST repos/xinggaoya/airhand-build/dispatches -f event_type=release
+#      `gh api --method POST repos/xinggaoya/sakerdesk-build/dispatches -f event_type=release
 #      -f 'client_payload[ref]=v0.4.3' -f 'client_payload[version]=0.4.3'`
 #      （源码仓库的 scripts/release.sh 把这几步包起来了）
 #   2. push tags：tag 也推到本仓库时直接触发
@@ -14,18 +14,18 @@
 # 版本号以 tag 为准：编译前用源码仓库的 .github/scripts/set-version.mjs 写进各端的清单文件（不提交）。
 # Android 的 versionCode 由版本号算出（0.4.3 → 40399，见 android/app/build.gradle.kts）。
 #
-# 自动更新：发布的客户端都编译进 AIRHAND_UPDATE_REPO = 这个仓库（${{ github.repository }}），
+# 自动更新：发布的客户端都编译进 SAKERDESK_UPDATE_REPO = 这个仓库（${{ github.repository }}），
 # 从它的 Releases 检查更新：正式版通道只看正式发布的版本，预发布版通道也看 Pre-release。
 # 客户端按下面的文件名找本平台的安装包，用 GitHub 记下的 SHA-256（没有时用 SHA256SUMS.txt）校验，
-# 所以改文件名时要一起改客户端（client/src-tauri/src/update/、android/.../core/Update.kt、ios/Airhand/Core/Updater.swift）。
+# 所以改文件名时要一起改客户端（client/src-tauri/src/update/、android/.../core/Update.kt、ios/SakerDesk/Core/Updater.swift）。
 # Android 的自动更新要求每次用同一个密钥签名（配置下面的 ANDROID_KEYSTORE_*），否则系统装不上。
 #
 # 需要在仓库 Settings → Secrets and variables → Actions 里配置：
-#   Variables（必需）：AIRHAND_SERVER     中转服务器地址，如 relay.example.com:4433
-#                      AIRHAND_SERVER_FP  服务器证书的 SHA-256 指纹（64 位十六进制）
-#                      AIRHAND_SOURCE_REPO 源码仓库（owner/repo）
-#   Secrets（必需）：AIRHAND_SOURCE_SSH_KEY   源码仓库的 deploy key 私钥（只读）
-#                   AIRHAND_SOURCE_KNOWN_HOSTS  github.com 的主机公钥
+#   Variables（必需）：SAKERDESK_SERVER     中转服务器地址，如 relay.example.com:4433
+#                      SAKERDESK_SERVER_FP  服务器证书的 SHA-256 指纹（64 位十六进制）
+#                      SAKERDESK_SOURCE_REPO 源码仓库（owner/repo）
+#   Secrets（必需）：SAKERDESK_SOURCE_SSH_KEY   源码仓库的 deploy key 私钥（只读）
+#                   SAKERDESK_SOURCE_KNOWN_HOSTS  github.com 的主机公钥
 #   Secrets（可选，Android 发布签名；不配置时用一次性的调试密钥签名，装不上覆盖旧版本）：
 #                   ANDROID_KEYSTORE_BASE64    keystore 文件的 base64（base64 -w0 release.jks）
 #                   ANDROID_KEYSTORE_PASSWORD  keystore 密码
@@ -33,23 +33,23 @@
 #                   ANDROID_KEY_PASSWORD       密钥密码（和 keystore 密码相同可以不填）
 #
 # 发布的文件（V = 版本号，如 0.4.3）：
-#   Airhand_V_windows-x64-setup.exe      Windows 安装包（NSIS）
-#   Airhand_V_macos-arm64.dmg            macOS Apple 芯片
-#   Airhand_V_macos-x64.dmg              macOS Intel
-#   Airhand_V_linux-x64.deb              Linux x64
-#   Airhand_V_linux-arm64.deb            Linux arm64
-#   Airhand_V_android.apk                Android（arm64-v8a / armeabi-v7a / x86_64）
-#   Airhand_V_ios-unsigned.ipa           iOS / iPadOS（未正式签名）
-#   airhand-server_V_linux-x64.tar.gz    中转服务器
-#   airhand-server_V_linux-arm64.tar.gz
-#   airhand-server_V_windows-x64.zip
+#   SakerDesk_V_windows-x64-setup.exe      Windows 安装包（NSIS）
+#   SakerDesk_V_macos-arm64.dmg            macOS Apple 芯片
+#   SakerDesk_V_macos-x64.dmg              macOS Intel
+#   SakerDesk_V_linux-x64.deb              Linux x64
+#   SakerDesk_V_linux-arm64.deb            Linux arm64
+#   SakerDesk_V_android.apk                Android（arm64-v8a / armeabi-v7a / x86_64）
+#   SakerDesk_V_ios-unsigned.ipa           iOS / iPadOS（未正式签名）
+#   sakerdesk-server_V_linux-x64.tar.gz    中转服务器
+#   sakerdesk-server_V_linux-arm64.tar.gz
+#   sakerdesk-server_V_windows-x64.zip
 #   docker-compose.yml                   中转服务器的 compose 文件（deploy/ 里的那份）
 #   web-docker-compose.yml               网页控制台的 compose 文件
 #   SHA256SUMS.txt
 #
 # Docker 镜像（linux/amd64 + linux/arm64）推到这个仓库的 GitHub Container Registry，显示在仓库首页右侧的 Packages 里：
-#   ghcr.io/<owner>/airhand-server       中转服务器（源码仓库的 server/Dockerfile）
-#   ghcr.io/<owner>/airhand-web          网页控制台（源码仓库的 web/Dockerfile）
+#   ghcr.io/<owner>/sakerdesk-server       中转服务器（源码仓库的 server/Dockerfile）
+#   ghcr.io/<owner>/sakerdesk-web          网页控制台（源码仓库的 web/Dockerfile）
 # 标签：每个版本都打 V（如 0.4.3）；正式版另外更新 X.Y（如 0.4）和 latest。
 # 每个平台在原生机器上编译（不用 QEMU 模拟），先只按摘要推送、不打标签；所有平台都编译成功后，在 Publish 里公开 Release 之前
 # 合成多平台镜像、打上标签。用的是 GITHUB_TOKEN，不用另外配置 Secret。
@@ -88,10 +88,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AIRHAND_SERVER: ${{ vars.AIRHAND_SERVER }}
-  AIRHAND_SERVER_FP: ${{ vars.AIRHAND_SERVER_FP }}
+  SAKERDESK_SERVER: ${{ vars.SAKERDESK_SERVER }}
+  SAKERDESK_SERVER_FP: ${{ vars.SAKERDESK_SERVER_FP }}
   # 自动更新从这个仓库的 Releases 取新版本（见文件开头）
-  AIRHAND_UPDATE_REPO: ${{ github.repository }}
+  SAKERDESK_UPDATE_REPO: ${{ github.repository }}
   CARGO_TERM_COLOR: always
   # macOS / iOS 用的 Xcode（xcode-27 机器上装着的版本之一），和开发时用的一致
   XCODE_VERSION: "27.2"
@@ -163,18 +163,18 @@ jobs:
           fi
           if [[ "$version" == *-rc.* ]]; then prerelease=true; else prerelease=false; fi
 
-          if [ -z "$AIRHAND_SERVER" ]; then
-            echo "::error::Repository variable AIRHAND_SERVER is not set (Settings → Secrets and variables → Actions → Variables)"
+          if [ -z "$SAKERDESK_SERVER" ]; then
+            echo "::error::Repository variable SAKERDESK_SERVER is not set (Settings → Secrets and variables → Actions → Variables)"
             exit 1
           fi
           # 与客户端编译时的检查相同：64 位十六进制，允许 ':' 和空白
-          fp_digits="$(printf '%s' "$AIRHAND_SERVER_FP" | tr -d ' :\t\r\n')"
+          fp_digits="$(printf '%s' "$SAKERDESK_SERVER_FP" | tr -d ' :\t\r\n')"
           if [[ ! "$fp_digits" =~ ^[0-9A-Fa-f]{64}$ ]]; then
-            echo "::error::Repository variable AIRHAND_SERVER_FP must be the server certificate's SHA-256 fingerprint (64 hex digits)"
+            echo "::error::Repository variable SAKERDESK_SERVER_FP must be the server certificate's SHA-256 fingerprint (64 hex digits)"
             exit 1
           fi
-          if [ -z "${{ vars.AIRHAND_SOURCE_REPO }}" ]; then
-            echo "::error::Repository variable AIRHAND_SOURCE_REPO is not set (the source repository to build)"
+          if [ -z "${{ vars.SAKERDESK_SOURCE_REPO }}" ]; then
+            echo "::error::Repository variable SAKERDESK_SOURCE_REPO is not set (the source repository to build)"
             exit 1
           fi
 
@@ -186,11 +186,11 @@ jobs:
           echo "registry=$registry" >> "$GITHUB_OUTPUT"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           {
-            echo "### Airhand $version"
+            echo "### SakerDesk $version"
             echo "- Pre-release: $prerelease"
-            echo "- Server: \`$AIRHAND_SERVER\`"
-            echo "- Updates from: \`$AIRHAND_UPDATE_REPO\`"
-            echo "- Docker images: \`$registry/airhand-server\`, \`$registry/airhand-web\`"
+            echo "- Server: \`$SAKERDESK_SERVER\`"
+            echo "- Updates from: \`$SAKERDESK_UPDATE_REPO\`"
+            echo "- Docker images: \`$registry/sakerdesk-server\`, \`$registry/sakerdesk-web\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       # 源码仓库的检出：只读的 deploy key，检完不留凭据。全历史 + tag：更新说明要算
@@ -198,10 +198,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ steps.meta.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           fetch-depth: 0
           path: source
@@ -250,10 +250,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -294,7 +294,7 @@ jobs:
       - name: Collect
         run: |
           mkdir -p dist
-          cp source/client/src-tauri/target/release/bundle/nsis/*-setup.exe "dist/Airhand_${VERSION}_windows-x64-setup.exe"
+          cp source/client/src-tauri/target/release/bundle/nsis/*-setup.exe "dist/SakerDesk_${VERSION}_windows-x64-setup.exe"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
@@ -337,10 +337,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -370,7 +370,7 @@ jobs:
       - name: Collect
         run: |
           mkdir -p dist
-          cp source/client/src-tauri/target/release/bundle/deb/*.deb "dist/Airhand_${VERSION}_linux-${{ matrix.arch }}.deb"
+          cp source/client/src-tauri/target/release/bundle/deb/*.deb "dist/SakerDesk_${VERSION}_linux-${{ matrix.arch }}.deb"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
@@ -401,10 +401,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -442,7 +442,7 @@ jobs:
       - name: Collect
         run: |
           mkdir -p dist
-          cp source/client/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg "dist/Airhand_${VERSION}_macos-${{ matrix.arch }}.dmg"
+          cp source/client/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg "dist/SakerDesk_${VERSION}_macos-${{ matrix.arch }}.dmg"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
@@ -465,10 +465,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -518,7 +518,7 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "AIRHAND_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "SAKERDESK_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           else
             echo "::warning::Secret ANDROID_KEYSTORE_BASE64 is not set: the APK is signed with a throwaway debug key and can't be installed over earlier releases"
           fi
@@ -526,9 +526,9 @@ jobs:
       - name: Build
         working-directory: source/android
         env:
-          AIRHAND_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          AIRHAND_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          AIRHAND_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SAKERDESK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SAKERDESK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SAKERDESK_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         # Kotlin 在 Gradle 进程里编译：不另开 Kotlin 守护进程（CI 只构建一次，用不上），也就没有它启动时的误报
         # “e: The daemon has terminated unexpectedly ... Kotlin compile daemon is ready”
         run: ./gradlew assembleRelease -Pkotlin.compiler.execution.strategy=in-process
@@ -536,7 +536,7 @@ jobs:
       - name: Collect
         run: |
           mkdir -p dist
-          cp source/android/app/build/outputs/apk/release/*.apk "dist/Airhand_${VERSION}_android.apk"
+          cp source/android/app/build/outputs/apk/release/*.apk "dist/SakerDesk_${VERSION}_android.apk"
           rm -f "$RUNNER_TEMP/release.jks"
           ls -l dist
 
@@ -559,10 +559,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -623,7 +623,7 @@ jobs:
           fi
           echo "simulator: $SIM"
           LOG=$(mktemp)
-          xcodebuild test -project Airhand.xcodeproj -scheme Airhand -sdk iphonesimulator \
+          xcodebuild test -project SakerDesk.xcodeproj -scheme SakerDesk -sdk iphonesimulator \
             -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build/dd-test \
             2>&1 | tee "$LOG" | grep -E "error:|TEST (SUCCEEDED|FAILED)" || true
           grep -q "TEST SUCCEEDED" "$LOG"
@@ -635,7 +635,7 @@ jobs:
       - name: Collect
         run: |
           mkdir -p dist
-          cp source/ios/build/Airhand.ipa "dist/Airhand_${VERSION}_ios-unsigned.ipa"
+          cp source/ios/build/SakerDesk.ipa "dist/SakerDesk_${VERSION}_ios-unsigned.ipa"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
@@ -674,10 +674,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -685,14 +685,14 @@ jobs:
 
       - name: Build
         working-directory: source
-        run: cargo build --release -p airhand-server
+        run: cargo build --release -p sakerdesk-server
 
       - name: Package
         working-directory: source
         run: |
-          name="airhand-server_${VERSION}_linux-${{ matrix.arch }}"
+          name="sakerdesk-server_${VERSION}_linux-${{ matrix.arch }}"
           mkdir -p "pkg/$name" dist
-          cp target/release/airhand-server LICENSE "pkg/$name/"
+          cp target/release/sakerdesk-server LICENSE "pkg/$name/"
           tar -C pkg -czf "dist/$name.tar.gz" "$name"
           ls -l dist
 
@@ -716,10 +716,10 @@ jobs:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -727,14 +727,14 @@ jobs:
 
       - name: Build
         working-directory: source
-        run: cargo build --release -p airhand-server
+        run: cargo build --release -p sakerdesk-server
 
       - name: Package
         working-directory: source
         run: |
-          name="airhand-server_${VERSION}_windows-x64"
+          name="sakerdesk-server_${VERSION}_windows-x64"
           mkdir -p "pkg/$name" dist
-          cp target/release/airhand-server.exe LICENSE "pkg/$name/"
+          cp target/release/sakerdesk-server.exe LICENSE "pkg/$name/"
           (cd pkg && 7z a -tzip "../dist/$name.zip" "$name" > /dev/null)
           ls -l dist
 
@@ -768,15 +768,15 @@ jobs:
       packages: write
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
-      IMAGE: ${{ needs.prepare.outputs.registry }}/airhand-${{ matrix.image }}
+      IMAGE: ${{ needs.prepare.outputs.registry }}/sakerdesk-${{ matrix.image }}
     steps:
       - name: Checkout the source
         uses: actions/checkout@v6
         with:
-          repository: ${{ vars.AIRHAND_SOURCE_REPO }}
+          repository: ${{ vars.SAKERDESK_SOURCE_REPO }}
           ref: ${{ needs.prepare.outputs.ref }}
-          ssh-key: ${{ secrets.AIRHAND_SOURCE_SSH_KEY }}
-          ssh-known-hosts: ${{ secrets.AIRHAND_SOURCE_KNOWN_HOSTS }}
+          ssh-key: ${{ secrets.SAKERDESK_SOURCE_SSH_KEY }}
+          ssh-known-hosts: ${{ secrets.SAKERDESK_SOURCE_KNOWN_HOSTS }}
           persist-credentials: false
           path: source
 
@@ -812,7 +812,7 @@ jobs:
             if docker buildx build \
               --platform "linux/${{ matrix.arch }}" \
               --file "source/${{ matrix.image }}/Dockerfile" \
-              --label "org.opencontainers.image.title=airhand-${{ matrix.image }}" \
+              --label "org.opencontainers.image.title=sakerdesk-${{ matrix.image }}" \
               --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.version=$VERSION" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
@@ -920,13 +920,13 @@ jobs:
         run: |
           base="${VERSION%%-*}" # 0.4.3-rc.1 → 0.4.3
           for image in server web; do
-            repo="$REGISTRY/airhand-$image"
+            repo="$REGISTRY/sakerdesk-$image"
             sources=()
             for f in digests/"$image"-*; do
               [ -f "$f" ] && sources+=("$repo@$(cat "$f")")
             done
             if [ "${#sources[@]}" -ne 2 ]; then
-              echo "::error::Expected 2 platform digests for airhand-$image, found ${#sources[@]}"
+              echo "::error::Expected 2 platform digests for sakerdesk-$image, found ${#sources[@]}"
               exit 1
             fi
             tags=(-t "$repo:$VERSION")
@@ -934,11 +934,11 @@ jobs:
               tags+=(-t "$repo:${base%.*}" -t "$repo:latest")
             fi
             case "$image" in
-              server) desc="Airhand relay server" ;;
-              web) desc="Airhand web console: the controller in a container, used from a browser" ;;
+              server) desc="SakerDesk relay server" ;;
+              web) desc="SakerDesk web console: the controller in a container, used from a browser" ;;
             esac
             docker buildx imagetools create "${tags[@]}" \
-              --annotation "index:org.opencontainers.image.title=airhand-$image" \
+              --annotation "index:org.opencontainers.image.title=sakerdesk-$image" \
               --annotation "index:org.opencontainers.image.description=$desc" \
               --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GH_REPO" \
               --annotation "index:org.opencontainers.image.version=$VERSION" \
@@ -956,11 +956,11 @@ jobs:
             [ "$PRERELEASE" = true ] && pre=(--prerelease)
             if gh api "repos/$GH_REPO/git/ref/tags/$TAG" > /dev/null 2>&1; then
               # tag 已经在这个仓库里（push tags 触发时推上来的）
-              gh release create "$TAG" --draft --verify-tag --title "Airhand $TAG" \
+              gh release create "$TAG" --draft --verify-tag --title "SakerDesk $TAG" \
                 --notes-file notes.md "${pre[@]}"
             else
               # 派发触发时 tag 只在源码仓库里：这个仓库的 tag 指到本次构建用的提交
-              gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Airhand $TAG" \
+              gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SakerDesk $TAG" \
                 --notes-file notes.md "${pre[@]}"
             fi
           fi
