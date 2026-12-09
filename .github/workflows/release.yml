@@ -269,7 +269,11 @@ jobs:
           cache: true
           cache_dependency_path: source/client/pnpm-lock.yaml
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
 
       # OpenH264 的 x86 汇编优化（软件编码回退时用）；装不上只是少了汇编，不影响构建
       - name: Install NASM
@@ -356,7 +360,11 @@ jobs:
           cache: true
           cache_dependency_path: source/client/pnpm-lock.yaml
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
 
       - name: Set version
         run: node source/.github/scripts/set-version.mjs "$VERSION"
@@ -425,8 +433,11 @@ jobs:
           cache: true
           cache_dependency_path: source/client/pnpm-lock.yaml
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.99.1
           targets: ${{ matrix.target }}
 
       - name: Set version
@@ -477,8 +488,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.99.1
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
       - name: Install cargo-ndk
@@ -571,10 +585,14 @@ jobs:
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.99.1
           # 模拟器上的单元测试也要编 Rust 核心（aarch64-apple-ios-sim）
           targets: aarch64-apple-ios, aarch64-apple-ios-sim
+
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -681,7 +699,11 @@ jobs:
           persist-credentials: false
           path: source
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
 
       - name: Build
         working-directory: source
@@ -723,7 +745,11 @@ jobs:
           persist-credentials: false
           path: source
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 源码仓库的 rust-toolchain.toml 钉了 1.99.1：这里也要装同一个版本，
+      # 否则目标（target）装给了 stable，而 cargo 用的是 1.99.1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
 
       - name: Build
         working-directory: source
