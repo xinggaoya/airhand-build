@@ -78,6 +78,10 @@ on:
         description: "只做检查（版本、变量、更新说明），不编译、不发布"
         type: boolean
         default: false
+      build_only:
+        description: "只编译各平台，不发布（验证构建用）"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -885,7 +889,7 @@ jobs:
   release:
     name: Publish
     needs: [prepare, windows, linux, macos, android, ios, server-linux, server-windows, docker]
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && !inputs.build_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
