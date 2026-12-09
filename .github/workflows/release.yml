@@ -399,6 +399,8 @@ jobs:
     if: ${{ !inputs.dry_run }}
     strategy:
       fail-fast: false
+      # macOS 的 runner 名额有限：两个架构一个一个来（加上 iOS，最多同时占两个）
+      max-parallel: 1
       matrix:
         include:
           - arch: arm64
@@ -568,9 +570,10 @@ jobs:
 
   ios:
     name: iOS
-    # 同样等别的平台跑完（macOS 的 runner 名额有限）；前面的失败了也要跑，
-    # 否则一个平台的失败会把 iOS 也带走，看不到 iOS 自己的错误
-    needs: [prepare, windows, linux, macos, android, server-linux, server-windows, docker]
+    # 等别的平台跑完（macOS 的 runner 名额有限），但不依赖 macOS 那个 job：它的两个架构
+    # 已经串行了，两个并行正好是同时最多两个 macOS job
+    # 前面的平台失败了也要跑，否则看不到 iOS 自己的错误
+    needs: [prepare, windows, linux, android, server-linux, server-windows, docker]
     if: ${{ always() && !inputs.dry_run }}
     # 代码用到了新 SDK 的接口（如 allowBluetoothHFP），macos-15 默认的 Xcode 16.4 编不过；和开发时一样用 Xcode 27
     runs-on: xcode-27
