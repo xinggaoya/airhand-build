@@ -644,7 +644,12 @@ jobs:
           xcodebuild test -project SakerDesk.xcodeproj -scheme SakerDesk -sdk iphonesimulator \
             -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build/dd-test \
             2>&1 | tee "$LOG" | grep -E "error:|TEST (SUCCEEDED|FAILED)" || true
-          grep -q "TEST SUCCEEDED" "$LOG"
+          # 失败了就把完整日志打出来：上面那行 grep 只留下「TEST FAILED」，看不出是哪个用例
+          if ! grep -q "TEST SUCCEEDED" "$LOG"; then
+            echo "---- xcodebuild 的完整输出 ----"
+            cat "$LOG"
+            exit 1
+          fi
 
       # 不设 TEAM_ID：ad-hoc 签名、带 App Group 权限的 IPA，安装前要重新签名（见 docs/ios.md）
       - name: Build
