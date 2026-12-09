@@ -23,6 +23,10 @@ concurrency:
   group: ios-check-${{ inputs.ref }}
   cancel-in-progress: true
 
+env:
+  # macOS / iOS 用的 Xcode（xcode-27 机器上装着的版本之一），和发布流程一致
+  XCODE_VERSION: "27.2"
+
 defaults:
   run:
     shell: bash
